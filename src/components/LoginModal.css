@@ -1,0 +1,71 @@
+/* Backdrop */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(4px);
+  display: grid;
+  place-items: center;
+  z-index: 50;
+}
+
+/* Modal container */
+.modal {
+  width: min(520px, 92vw);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow:
+    0 30px 60px rgba(0,0,0,0.30),
+    0 2px 8px rgba(0,0,0,0.35);
+}
+
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.brand { display: inline-flex; align-items: center; gap: 10px; }
+.brand .brand-mark {
+  display: inline-grid;
+  place-items: center;
+  width: 28px; height: 28px; border-radius: 6px;
+  background: linear-gradient(135deg, var(--brand), color-mix(in oklab, var(--brand), white 25%));
+  color: white; font-size: 14px;
+  box-shadow: 0 6px 18px color-mix(in oklab, var(--brand), black 14%);
+}
+.brand h3 { margin: 0; color: var(--text-strong); }
+
+.icon-btn { background: transparent; border: 1px solid transparent; color: var(--text-muted); height: 32px; padding: 0 8px; border-radius: 8px; }
+.icon-btn:hover { background: color-mix(in oklab, var(--surface), white 6%); color: var(--text-strong); }
+
+.mode-toggle { display: flex; gap: 6px; padding: 12px 12px 0; }
+.tab { flex: 1; background: transparent; border: 1px solid var(--border); color: var(--text-muted); border-radius: 10px; height: 36px; }
+.tab.active { background: color-mix(in oklab, var(--surface), white 8%); color: var(--text-strong); border-color: color-mix(in oklab, var(--border), white 8%); }
+
+.form { padding: 12px 16px 18px; }
+.field { display: flex; flex-direction: column; margin-top: 12px; }
+.field label { color: var(--text-strong); font-weight: 600; margin-bottom: 6px; }
+.field input {
+  background: color-mix(in oklab, var(--surface), white 4%);
+  border: 1px solid color-mix(in oklab, var(--border), white 8%);
+  color: var(--text-strong);
+  border-radius: 10px;
+  padding: 10px 12px;
+  outline: none;
+  transition: border-color 120ms ease, box-shadow 120ms ease, background 120ms ease;
+}
+.field input:focus { border-color: var(--brand); box-shadow: 0 0 0 3px color-mix(in oklab, var(--brand), white 80%); }
+
+.password-wrap { display: flex; align-items: center; gap: 6px; }
+.password-wrap input { flex: 1; }
+
+.error { color: #ff8181; font-size: 0.9rem; margin-top: 6px; }
+.form-error { margin: 10px 16px 0; color: #ff8181; }
+
+.actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; }
+.hint-row { display: flex; justify-content: space-between; margin-top: 10px; }
+.muted { color: var(--text-muted); }

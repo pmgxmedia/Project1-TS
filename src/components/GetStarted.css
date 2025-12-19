@@ -1,0 +1,166 @@
+.get-started-container {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.75);
+  backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  padding: 1rem;
+  overflow-y: auto;
+}
+
+.get-started-wrapper {
+  width: 100%;
+  max-width: 900px;
+  background: var(--surface, #0f1115);
+  border-radius: 16px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+  border: 1px solid var(--border, #1b1f2a);
+  max-height: 95vh;
+  overflow-y: auto;
+}
+
+.get-started-header {
+  padding: 2rem 2rem 1rem;
+  text-align: center;
+  border-bottom: 1px solid var(--border, #1b1f2a);
+}
+
+.get-started-header h2 {
+  font-size: 1.75rem;
+  font-weight: 800;
+  color: var(--text-strong, #e8ecf1);
+  margin: 0 0 0.5rem;
+}
+
+.get-started-header .subtitle {
+  color: var(--text-muted, #aab2bf);
+  font-size: 0.95rem;
+  margin: 0;
+}
+
+.tab-navigation {
+  display: flex;
+  gap: 0.5rem;
+  padding: 1.5rem 2rem 0;
+  border-bottom: 2px solid var(--border, #1b1f2a);
+}
+
+.tab-btn {
+  flex: 1;
+  padding: 0.75rem 1rem;
+  background: transparent;
+  border: none;
+  border-bottom: 3px solid transparent;
+  color: var(--text-muted, #aab2bf);
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  position: relative;
+  bottom: -2px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.tab-btn:hover {
+  color: var(--text-strong, #e8ecf1);
+  background: rgba(107, 139, 255, 0.1);
+}
+
+.tab-btn.active {
+  color: var(--brand, #6b8bff);
+  border-bottom-color: var(--brand, #6b8bff);
+}
+
+.tab-btn-delivery.active {
+  color: #10b981;
+  border-bottom-color: #10b981;
+}
+
+.tab-btn-delivery:hover {
+  background: rgba(16, 185, 129, 0.1);
+}
+
+.tab-icon {
+  font-size: 1.1rem;
+}
+
+.tab-content {
+  padding: 0;
+}
+
+/* Override StoreRegistration container styles when inside tabs */
+.tab-content .store-registration-container {
+  position: static;
+  background: transparent;
+  backdrop-filter: none;
+  padding: 0;
+  overflow-y: visible;
+}
+
+.tab-content .form-card {
+  box-shadow: none;
+  border: none;
+  border-radius: 0;
+  max-width: 100%;
+}
+
+/* Override LoginModal styles when inside tabs */
+.login-tab-content .modal-backdrop {
+  position: static;
+  background: transparent;
+  backdrop-filter: none;
+  padding: 2rem;
+}
+
+.login-tab-content .modal {
+  box-shadow: none;
+  border: none;
+  max-width: 100%;
+  margin: 0 auto;
+}
+
+.login-tab-content .modal-header {
+  display: none; /* Hide duplicate header */
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+  .get-started-wrapper {
+    max-width: 100%;
+    border-radius: 12px;
+  }
+
+  .get-started-header {
+    padding: 1.5rem 1rem 0.75rem;
+  }
+
+  .get-started-header h2 {
+    font-size: 1.5rem;
+  }
+
+  .tab-navigation {
+    padding: 1rem 1rem 0;
+    gap: 0.25rem;
+  }
+
+  .tab-btn {
+    padding: 0.625rem 0.5rem;
+    font-size: 0.85rem;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+
+  .tab-icon {
+    font-size: 1.25rem;
+  }
+
+  .login-tab-content .modal-backdrop {
+    padding: 1rem;
+  }
+}
