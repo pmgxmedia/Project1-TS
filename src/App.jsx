@@ -289,35 +289,37 @@ function App() {
 
   return (
     <div className="page">
-      <header className="header" role="banner">
-        <div className="container header-inner">
-          <a href="#home" className="brand" aria-label="Home">
-            <span className="brand-mark" aria-hidden>◆</span>
-            <span className="brand-name">TradeStack</span>
-          </a>
-          <nav className="nav" aria-label="Primary">
-            <a className="nav-link" href="#home" onClick={(e) => {
-              e.preventDefault()
-              window.scrollTo({ top: 0, behavior: 'smooth' })
-            }}>Home</a>
-            <a className="nav-link" href="#features" onClick={(e) => {
-              e.preventDefault()
-              setShowFeaturesModal(true)
-            }}>Features</a>
-            <a className="nav-link" href="#approved-stores" onClick={(e) => {
-              e.preventDefault()
-              setShowApprovedStoresModal(true)
-            }}>Approved Stores</a>
-            <a className="nav-link" href="#pricing" onClick={(e) => {
-              e.preventDefault()
-              setShowPricing(true)
-            }}>Pricing</a>
-            <button className="btn btn-ghost small" onClick={handleGetStarted} aria-label="Get started with TradeStack">
-              Get Started
-            </button>
-          </nav>
-        </div>
-      </header>
+      {!showManagement && !showProviderDashboard && (
+        <header className="header" role="banner">
+          <div className="container header-inner">
+            <a href="#home" className="brand" aria-label="Home">
+              <span className="brand-mark" aria-hidden>◆</span>
+              <span className="brand-name">TradeStack</span>
+            </a>
+            <nav className="nav" aria-label="Primary">
+              <a className="nav-link" href="#home" onClick={(e) => {
+                e.preventDefault()
+                window.scrollTo({ top: 0, behavior: 'smooth' })
+              }}>Home</a>
+              <a className="nav-link" href="#features" onClick={(e) => {
+                e.preventDefault()
+                setShowFeaturesModal(true)
+              }}>Features</a>
+              <a className="nav-link" href="#approved-stores" onClick={(e) => {
+                e.preventDefault()
+                setShowApprovedStoresModal(true)
+              }}>Approved Stores</a>
+              <a className="nav-link" href="#pricing" onClick={(e) => {
+                e.preventDefault()
+                setShowPricing(true)
+              }}>Pricing</a>
+              <button className="btn btn-ghost small" onClick={handleGetStarted} aria-label="Get started with TradeStack">
+                Get Started
+              </button>
+            </nav>
+          </div>
+        </header>
+      )}
 
       <main className="main" role="main">
         {!showGetStarted && !showManagement && (
@@ -676,19 +678,21 @@ function App() {
         )}
       </main>
 
-      <footer className="footer" role="contentinfo">
-        <div className="container footer-inner">
-          <span>© {new Date().getFullYear()} TradeStack</span>
-          <button 
-            className="btn btn-primary small" 
-            onDoubleClick={() => setShowAdminLogin(true)}
-            style={{ background: 'linear-gradient(135deg, #6b8bff, #5a78e6)', padding: '0 20px', opacity: '0.05' }}
-          >
-            Admin Panel
-          </button>
-          <span className="muted">Unique IDs • Secure • Fast setup</span>
-        </div>
-      </footer>
+      {!showManagement && !showProviderDashboard && (
+        <footer className="footer" role="contentinfo">
+          <div className="container footer-inner">
+            <span>© {new Date().getFullYear()} TradeStack</span>
+            <button 
+              className="btn btn-primary small" 
+              onDoubleClick={() => setShowAdminLogin(true)}
+              style={{ background: 'linear-gradient(135deg, #6b8bff, #5a78e6)', padding: '0 20px', opacity: '0.05' }}
+            >
+              Admin Panel
+            </button>
+            <span className="muted">Unique IDs • Secure • Fast setup</span>
+          </div>
+        </footer>
+      )}
       <AdminPanel open={showAdmin} onClose={() => { setShowAdmin(false); setIsAdminAuthenticated(false); }} stores={allStores} onStoresUpdate={setAllStores} onAccessManagement={handleAdminAccessStore} />
       
       {/* Admin Login Modal */}

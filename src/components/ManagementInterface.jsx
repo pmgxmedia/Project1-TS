@@ -123,6 +123,7 @@ export default function ManagementInterface({ onExit, store, onAdminAccess }) {
   const [productFeedback, setProductFeedback] = useState({})
   const [selectedImageIndex, setSelectedImageIndex] = useState(0)
   const [isVideoPlaying, setIsVideoPlaying] = useState(false)
+  const [isAddingProduct, setIsAddingProduct] = useState(false)
   const [newProduct, setNewProduct] = useState({ name: '', sku: '', stock: 0, price: '', status: 'Active', category: '', image: null, images: [], video: null, hidden: false })
   const [editingProduct, setEditingProduct] = useState(null)
   const [editingOrder, setEditingOrder] = useState(null)
@@ -320,6 +321,7 @@ export default function ManagementInterface({ onExit, store, onAdminAccess }) {
       if (products && products.length > 0) {
         const mapped = products.map(p => ({
           id: p.sku || p.id,
+          sku: p.sku,
           name: p.title,
           stock: p.metadata?.stock || 0,
           price: parseFloat(p.price) || 0,
@@ -333,7 +335,23 @@ export default function ManagementInterface({ onExit, store, onAdminAccess }) {
           description: p.description || '',
           productId: p.id // Keep the database ID for updates
         }));
-        setInventory(mapped);
+        
+        // Check for any duplicate IDs and log warning
+        const ids = mapped.map(p => p.id);
+        const duplicates = ids.filter((id, index) => ids.indexOf(id) !== index);
+        if (duplicates.length > 0) {
+          console.warn('⚠️ Duplicate product IDs detected:', duplicates);
+          // Use productId as fallback for duplicates to ensure uniqueness
+          const uniqueMapped = mapped.map((p, idx) => {
+            if (duplicates.includes(p.id)) {
+              return { ...p, id: p.productId };
+            }
+            return p;
+          });
+          setInventory(uniqueMapped);
+        } else {
+          setInventory(mapped);
+        }
       } else {
         setInventory([])
       }
@@ -1385,55 +1403,145 @@ export default function ManagementInterface({ onExit, store, onAdminAccess }) {
     }))
   }
 
+  // Image compression utility for better performance
+  const compressImage = async (file, maxWidth = 1200, quality = 0.8) => {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader()
+      reader.readAsDataURL(file)
+      reader.onload = (event) => {
+        const img = new Image()
+        img.src = event.target.result
+        img.onload = () => {
+          const canvas = document.createElement('canvas')
+          let width = img.width
+          let height = img.height
+
+          // Calculate new dimensions while maintaining aspect ratio
+          if (width > maxWidth) {
+            height = (height * maxWidth) / width
+            width = maxWidth
+          }
+
+          canvas.width = width
+          canvas.height = height
+
+          const ctx = canvas.getContext('2d')
+          ctx.drawImage(img, 0, 0, width, height)
+
+          // Convert to blob and then to base64
+          canvas.toBlob(
+            (blob) => {
+              const compressedReader = new FileReader()
+              compressedReader.readAsDataURL(blob)
+              compressedReader.onloadend = () => {
+                resolve(compressedReader.result)
+              }
+            },
+            'image/jpeg',
+            quality
+          )
+        }
+        img.onerror = reject
+      }
+      reader.onerror = reject
+    })
+  }
+
   async function handleAddProduct(e) {
     e.preventDefault()
-    const sku = newProduct.sku || `SKU-${String(inventory.length + 1).padStart(3, '0')}`
-    const product = {
-      id: sku,
-      name: newProduct.name,
-      stock: parseInt(newProduct.stock) || 0,
-      price: parseFloat(newProduct.price) || 0,
-      status: newProduct.status,
-      category: newProduct.category || 'Uncategorized',
-      image: newProduct.image,
-      images: newProduct.images || [],
-      video: newProduct.video,
-      hidden: false,
-      views: 0,
-      description: '',
+    
+    // Validation
+    if (!newProduct.name?.trim()) {
+      showAlert('Validation Error', 'Product name is required', 'error')
+      return
     }
     
-    // Save to backend
-    if (storeId) {
-      try {
-        const backendProduct = {
-          store_id: storeId,
-          sku: sku,
-          title: newProduct.name,
-          description: '',
-          price: parseFloat(newProduct.price) || 0,
-          currency: 'ZAR',
-          images: newProduct.images || [],
-          metadata: {
-            stock: parseInt(newProduct.stock) || 0,
-            status: newProduct.status,
-            category: newProduct.category || 'Uncategorized',
-            video: newProduct.video,
-            hidden: false,
-            views: 0
-          }
-        };
-        const created = await apiCreateProduct(backendProduct);
-        product.productId = created.id; // Store the database ID
-        console.log('✅ Product saved to backend:', created);
-      } catch (err) {
-        console.warn('Failed to save product to backend:', err.message);
+    if (!newProduct.price || parseFloat(newProduct.price) < 0) {
+      showAlert('Validation Error', 'Please enter a valid price', 'error')
+      return
+    }
+    
+    setIsAddingProduct(true)
+    
+    try {
+      const sku = newProduct.sku?.trim() || `SKU-${Date.now()}-${String(inventory.length + 1).padStart(3, '0')}`
+      
+      // Check for duplicate SKU - compare against both the local id and any product with the same sku
+      if (inventory.some(p => p.id === sku || (p.sku && p.sku === sku))) {
+        showAlert('Duplicate SKU', 'A product with this SKU already exists. Please use a different SKU.', 'error')
+        setIsAddingProduct(false)
+        return
       }
+      
+      const product = {
+        id: sku,
+        sku: sku,
+        name: newProduct.name.trim(),
+        stock: Math.max(0, parseInt(newProduct.stock) || 0),
+        price: parseFloat(newProduct.price) || 0,
+        status: newProduct.status,
+        category: newProduct.category?.trim() || 'Uncategorized',
+        image: newProduct.image,
+        images: newProduct.images || [],
+        video: newProduct.video,
+        hidden: false,
+        views: 0,
+        description: '',
+      }
+      
+      // Save to backend first for data integrity
+      if (storeId) {
+        try {
+          const backendProduct = {
+            store_id: storeId,
+            sku: sku,
+            title: newProduct.name.trim(),
+            description: '',
+            price: parseFloat(newProduct.price) || 0,
+            currency: 'ZAR',
+            images: newProduct.images || [],
+            metadata: {
+              stock: Math.max(0, parseInt(newProduct.stock) || 0),
+              status: newProduct.status,
+              category: newProduct.category?.trim() || 'Uncategorized',
+              video: newProduct.video,
+              hidden: false,
+              views: 0
+            }
+          }
+          
+          const created = await apiCreateProduct(backendProduct)
+          product.productId = created.id // Store the database ID
+          console.log('✅ Product saved to backend:', created)
+          
+          // Update local state after successful backend save
+          setInventory(prev => [...prev, product])
+          
+          // Reset form
+          setNewProduct({ name: '', sku: '', stock: 0, price: '', status: 'Active', category: '', image: null, images: [], video: null, hidden: false })
+          setShowAddProductModal(false)
+          
+          // Show success message
+          showAlert('Product Added! 🎉', `${product.name} has been added to your inventory successfully.`, 'success')
+          
+        } catch (err) {
+          console.error('❌ Backend save failed:', err)
+          showAlert('Save Failed', err.message || 'Failed to save product to database. Please try again.', 'error')
+        }
+      } else {
+        // Fallback to local-only if no store ID (shouldn't happen in production)
+        setInventory(prev => [...prev, product])
+        setNewProduct({ name: '', sku: '', stock: 0, price: '', status: 'Active', category: '', image: null, images: [], video: null, hidden: false })
+        setShowAddProductModal(false)
+        showAlert('Product Added', `${product.name} has been added locally. Note: Changes may not persist.`, 'alert')
+      }
+      
+    } catch (error) {
+      console.error('❌ Error adding product:', error)
+      showAlert('Error', 'An unexpected error occurred. Please try again.', 'error')
+    } finally {
+      setIsAddingProduct(false)
     }
-    
-    setInventory([...inventory, product])
-    setNewProduct({ name: '', sku: '', stock: 0, price: '', status: 'Active', category: '', image: null, images: [], video: null, hidden: false })
-    setShowAddProductModal(false)
   }
 
   function handleEditProduct(product) {
@@ -3574,46 +3682,88 @@ export default function ManagementInterface({ onExit, store, onAdminAccess }) {
                 <input 
                   type="file" 
                   accept="image/*"
-                  onChange={(e) => {
+                  disabled={isAddingProduct}
+                  onChange={async (e) => {
                     const file = e.target.files?.[0]
                     if (file) {
-                      const reader = new FileReader()
-                      reader.onload = (evt) => setNewProduct({...newProduct, image: evt.target.result})
-                      reader.readAsDataURL(file)
+                      try {
+                        // Show loading state
+                        setNewProduct({...newProduct, image: 'loading'})
+                        
+                        // Compress image for better performance
+                        const compressed = await compressImage(file)
+                        setNewProduct({...newProduct, image: compressed})
+                      } catch (error) {
+                        console.error('Image compression failed:', error)
+                        showAlert('Upload Error', 'Failed to process image. Please try a different file.', 'error')
+                        setNewProduct({...newProduct, image: null})
+                      }
                     }
                   }}
                   style={{ width: '100%', marginTop: '0.5rem', padding: '0.5rem', borderRadius: '0.5rem', border: '1px solid var(--border)', background: 'var(--bg)', color: 'var(--text-strong)' }}
                 />
                 {newProduct.image && (
-                  <div style={{ marginTop: '0.5rem', width: '100px', height: '100px', borderRadius: '0.5rem', background: `url(${newProduct.image}) center/cover`, border: '1px solid var(--border)' }} />
+                  <div style={{ marginTop: '0.5rem', width: '100px', height: '100px', borderRadius: '0.5rem', background: newProduct.image === 'loading' ? 'var(--surface)' : `url(${newProduct.image}) center/cover`, border: '1px solid var(--border)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                    {newProduct.image === 'loading' && (
+                      <div className="spinner" style={{
+                        width: '24px',
+                        height: '24px',
+                        border: '3px solid var(--border)',
+                        borderTop: '3px solid var(--brand)',
+                        borderRadius: '50%',
+                        animation: 'spin 0.8s linear infinite'
+                      }} />
+                    )}
+                  </div>
                 )}
               </div>
               <div className="field" style={{ marginBottom: '1rem' }}>
-                <label><strong>Additional Images</strong> <span style={{ color: 'var(--text-muted)', fontSize: '0.875rem' }}>(Gallery)</span></label>
+                <label><strong>Additional Images</strong> <span style={{ color: 'var(--text-muted)', fontSize: '0.875rem' }}>(Gallery - Max 6 images)</span></label>
                 <input 
                   type="file" 
                   accept="image/*"
                   multiple
-                  onChange={(e) => {
-                    const files = Array.from(e.target.files || [])
-                    const readers = files.map(file => {
-                      return new Promise((resolve) => {
-                        const reader = new FileReader()
-                        reader.onload = (evt) => resolve(evt.target.result)
-                        reader.readAsDataURL(file)
-                      })
-                    })
-                    Promise.all(readers).then(images => {
-                      setNewProduct({...newProduct, images: images})
-                    })
+                  disabled={isAddingProduct}
+                  onChange={async (e) => {
+                    const files = Array.from(e.target.files || []).slice(0, 6) // Limit to 6 images
+                    if (files.length === 0) return
+                    
+                    try {
+                      // Show loading state
+                      setNewProduct({...newProduct, images: ['loading']})
+                      
+                      // Compress all images in parallel
+                      const compressedImages = await Promise.all(
+                        files.map(file => compressImage(file, 1000, 0.75))
+                      )
+                      
+                      setNewProduct({...newProduct, images: compressedImages})
+                    } catch (error) {
+                      console.error('Image compression failed:', error)
+                      showAlert('Upload Error', 'Failed to process images. Please try again.', 'error')
+                      setNewProduct({...newProduct, images: []})
+                    }
                   }}
                   style={{ width: '100%', marginTop: '0.5rem', padding: '0.5rem', borderRadius: '0.5rem', border: '1px solid var(--border)', background: 'var(--bg)', color: 'var(--text-strong)' }}
                 />
                 {newProduct.images && newProduct.images.length > 0 && (
                   <div style={{ marginTop: '0.5rem', display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '0.5rem' }}>
-                    {newProduct.images.map((img, idx) => (
-                      <div key={idx} style={{ aspectRatio: '1', borderRadius: '0.5rem', background: `url(${img}) center/cover`, border: '1px solid var(--border)' }} />
-                    ))}
+                    {newProduct.images[0] === 'loading' ? (
+                      <div style={{ aspectRatio: '1', borderRadius: '0.5rem', background: 'var(--surface)', border: '1px solid var(--border)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                        <div className="spinner" style={{
+                          width: '20px',
+                          height: '20px',
+                          border: '2px solid var(--border)',
+                          borderTop: '2px solid var(--brand)',
+                          borderRadius: '50%',
+                          animation: 'spin 0.8s linear infinite'
+                        }} />
+                      </div>
+                    ) : (
+                      newProduct.images.map((img, idx) => (
+                        <div key={idx} style={{ aspectRatio: '1', borderRadius: '0.5rem', background: `url(${img}) center/cover`, border: '1px solid var(--border)' }} />
+                      ))
+                    )}
                   </div>
                 )}
               </div>
@@ -3651,8 +3801,42 @@ export default function ManagementInterface({ onExit, store, onAdminAccess }) {
                 </select>
               </div>
               <div style={{ display: 'flex', gap: '0.5rem', justifyContent: 'flex-end' }}>
-                <button type="button" className="btn" onClick={() => setShowAddProductModal(false)}>Cancel</button>
-                <button type="submit" className="btn btn-primary">Add Product</button>
+                <button 
+                  type="button" 
+                  className="btn" 
+                  onClick={() => setShowAddProductModal(false)}
+                  disabled={isAddingProduct}
+                  style={{ opacity: isAddingProduct ? 0.5 : 1, cursor: isAddingProduct ? 'not-allowed' : 'pointer' }}
+                >
+                  Cancel
+                </button>
+                <button 
+                  type="submit" 
+                  className="btn btn-primary"
+                  disabled={isAddingProduct}
+                  style={{ 
+                    position: 'relative',
+                    minWidth: '120px',
+                    opacity: isAddingProduct ? 0.9 : 1,
+                    cursor: isAddingProduct ? 'wait' : 'pointer'
+                  }}
+                >
+                  {isAddingProduct ? (
+                    <span style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', justifyContent: 'center' }}>
+                      <span className="spinner" style={{
+                        width: '14px',
+                        height: '14px',
+                        border: '2px solid rgba(255,255,255,0.3)',
+                        borderTop: '2px solid white',
+                        borderRadius: '50%',
+                        animation: 'spin 0.8s linear infinite'
+                      }} />
+                      Adding...
+                    </span>
+                  ) : (
+                    'Add Product'
+                  )}
+                </button>
               </div>
             </form>
           </div>

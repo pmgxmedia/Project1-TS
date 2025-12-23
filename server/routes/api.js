@@ -231,16 +231,43 @@ router.post('/products', async (req, res) => {
   try {
     const product = req.body;
     if (!product.title) return res.status(400).json({ error: 'Product title is required' });
+    if (!product.store_id) return res.status(400).json({ error: 'Store ID is required' });
+    
+    // Check for duplicate SKU if provided
+    if (product.sku) {
+      const { data: existing, error: checkError } = await supabase
+        .from('products')
+        .select('id, sku')
+        .eq('store_id', product.store_id)
+        .eq('sku', product.sku)
+        .maybeSingle();
+      
+      if (checkError) {
+        console.error('❌ Error checking for duplicate SKU:', checkError);
+      } else if (existing) {
+        console.log('❌ Duplicate SKU found:', existing.sku);
+        return res.status(400).json({ error: `A product with SKU "${product.sku}" already exists` });
+      }
+    }
+    
+    console.log('💾 Inserting product to Supabase...')
     const { data, error } = await supabase.from('products').insert(product).select().single();
     if (error) {
-      console.error('❌ Supabase error:', error)
-      throw error;
+      console.error('❌ Supabase error (full):', JSON.stringify(error, null, 2))
+      console.error('❌ Supabase error.message:', error.message)
+      console.error('❌ Supabase error.details:', error.details)
+      console.error('❌ Supabase error.hint:', error.hint)
+      console.error('❌ Supabase error.code:', error.code)
+      // Return more specific error message
+      const errorMsg = error.message || error.details || error.hint || 'Could not create product';
+      return res.status(500).json({ error: errorMsg });
     }
     console.log('✅ Product created:', data)
     res.json({ product: data });
   } catch (err) {
     console.error('❌ POST /products error:', err.message);
-    res.status(500).json({ error: 'Could not create product' });
+    console.error('Stack:', err.stack);
+    res.status(500).json({ error: err.message || 'Could not create product' });
   }
 });
 
