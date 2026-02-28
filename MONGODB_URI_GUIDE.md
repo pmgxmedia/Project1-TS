@@ -47,8 +47,9 @@ A dialog will appear with two setup steps:
 
 ### 4b — Add Your IP Address
 1. Click **Add My Current IP Address** to allow connections from your machine.
-2. For development, you can allow access from anywhere by entering `0.0.0.0/0` (not recommended for production).
-3. Click **Add Entry**.
+2. Click **Add Entry**.
+
+> ⚠️ **Avoid using `0.0.0.0/0` (allow access from anywhere).** This exposes your database to the entire internet and should be avoided in any environment — development or production — especially when the database contains real or sensitive data. Instead, add only the specific IP address(es) of the machines that need access, or use a VPN and whitelist the VPN's IP range.
 
 ---
 
@@ -96,8 +97,10 @@ mongodb+srv://<username>:<password>@cluster0.abcde.mongodb.net/?retryWrites=true
 
 **Example — after:**
 ```
-mongodb+srv://myuser:mypassword123@cluster0.abcde.mongodb.net/?retryWrites=true&w=majority
+mongodb+srv://myuser:Tr@d3St@ck!Secure9@cluster0.abcde.mongodb.net/?retryWrites=true&w=majority
 ```
+
+> 💡 Use a strong password that mixes uppercase, lowercase, numbers, and special characters (e.g. `Tr@d3St@ck!Secure9`). Remember to URL-encode any special characters as shown in the note below.
 
 > ⚠️ If your password contains special characters (e.g. `@`, `#`, `$`), you must **URL-encode** them.  
 > For example, `p@ss#word` becomes `p%40ss%23word`.
@@ -109,10 +112,10 @@ mongodb+srv://myuser:mypassword123@cluster0.abcde.mongodb.net/?retryWrites=true&
 To connect to a specific database, add the database name between the host and the query string:
 
 ```
-mongodb+srv://myuser:mypassword@cluster0.abcde.mongodb.net/my_database_name?retryWrites=true&w=majority
+mongodb+srv://myuser:Tr%40d3St%40ck%21Secure9@cluster0.abcde.mongodb.net/my_database_name?retryWrites=true&w=majority
 ```
 
-Replace `my_database_name` with your actual database name.
+Replace `my_database_name` with your actual database name. Note: special characters in the password are URL-encoded here (e.g. `@` → `%40`, `!` → `%21`).
 
 ---
 
@@ -121,7 +124,7 @@ Replace `my_database_name` with your actual database name.
 **Never hard-code the URI in your source code.** Instead, store it in your `.env` file:
 
 ```env
-MONGODB_URI=mongodb+srv://myuser:mypassword@cluster0.abcde.mongodb.net/my_database_name?retryWrites=true&w=majority
+MONGODB_URI=mongodb+srv://myuser:Tr%40d3St%40ck%21Secure9@cluster0.abcde.mongodb.net/my_database_name?retryWrites=true&w=majority
 ```
 
 Then load it in your application:
